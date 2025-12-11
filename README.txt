@@ -1,1 +1,2 @@
-Le ao @ style.css sy index.js ihany no afaka kitihina ny ambiny tsy maninn rah tsy kitihina tsony 
+Seulement changer style.css et index.ejs
+Commande pour voir le rendu du projet : node server.js
