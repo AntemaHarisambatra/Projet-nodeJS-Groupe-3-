@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Mini Réseau Social</title>
+	<link rel="stylesheet" href="/style.css">
+	<style>
+		/* fallback if external CSS missing */
+	</style>
+</head>
+<body>
+	<main class="container">
+		<h1>Mini Réseau Social</h1>
+
+		<section class="new-post">
+			<form action="/post" method="post" id="postForm">
+				<textarea name="content" id="content" rows="3" placeholder="Quoi de neuf ?" maxlength="1000"></textarea>
+				<div class="controls">
+					<button type="submit">Publier</button>
+				</div>
+			</form>
+		</section>
+
+		<section id="posts">
+			<% if (!posts || posts.length === 0) { %>
+				<p class="muted">Aucun post pour le moment — soyez le premier !</p>
+			<% } %>
+
+			<% posts.forEach(function(post){ %>
+				<article class="post" data-id="<%= post.id %>">
+					<p class="content"><%= post.content %></p>
+					<div class="meta">
+						<form action="/like/<%= post.id %>" method="post" class="like-form" data-id="<%= post.id %>">
+							<button class="like-btn" type="submit">J'aime</button>
+						</form>
+						<span class="likes" data-id="likes-<%= post.id %>"><%= post.likes || 0 %> ❤️</span>
+					</div>
+				</article>
+			<% }); %>
+		</section>
+	</main>
+
+	<script>
+		// progressive enhancement: use API to create posts & like without reload
+		async function apiPost(content) {
+			const res = await fetch('/api/posts', {
+				method: 'POST', headers: {'Content-Type':'application/json'},
+				body: JSON.stringify({ content })
+			});
+			return res.ok ? res.json() : null;
+		}
+
+		async function apiLike(id) {
+			const res = await fetch('/api/posts/' + id + '/like', { method: 'POST' });
+			return res.ok ? res.json() : null;
+		}
+
+		document.getElementById('postForm').addEventListener('submit', async function (e) {
+			// allow normal form submit for no-JS; prevent to use API when JS active
+			e.preventDefault();
+			const content = document.getElementById('content').value.trim();
+			if (!content) return;
+			const post = await apiPost(content);
+			if (post) {
+				// insert at top
+				const container = document.getElementById('posts');
+				const article = document.createElement('article');
+				article.className = 'post';
+				article.dataset.id = post.id;
+				article.innerHTML = `<p class="content">${post.content}</p>
+					<div class="meta">
+						<button class="like-btn" data-id="${post.id}">J'aime</button>
+						<span class="likes" id="likes-${post.id}">${post.likes} ❤️</span>
+					</div>`;
+				container.insertBefore(article, container.firstChild);
+				document.getElementById('content').value = '';
+			} else {
+				// fallback to submit
+				e.target.submit();
+			}
+		});
+
+		// delegate like clicks
+		document.getElementById('posts').addEventListener('click', async function (e) {
+			if (e.target.matches('.like-btn')) {
+				const btn = e.target;
+				const id = btn.dataset.id || btn.closest('.post').dataset.id;
+				if (!id) return;
+				const updated = await apiLike(id);
+				if (updated) {
+					const span = document.querySelector('#likes-' + id) || btn.parentElement.querySelector('.likes');
+					if (span) span.textContent = (updated.likes || 0) + ' ❤️';
+				} else {
+					// as fallback, submit the form if any
+					const form = btn.closest('.like-form');
+					if (form) form.submit();
+				}
+			}
+		});
+	</script>
+</body>
+</html>

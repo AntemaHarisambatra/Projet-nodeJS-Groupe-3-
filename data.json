@@ -1,0 +1,12 @@
+[
+      {
+    "id": 1702388000000,
+    "content": "Mon premier post sur notre mini-réseau social Node.js !",
+    "likes": 3
+  },
+  {
+    "id": 1702388005000,
+    "content": "Le code est efficace et respecte la limite de 300 lignes.",
+    "likes": 0
+  }
+]
